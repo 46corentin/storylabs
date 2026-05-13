@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Story Labs — Decision-grade models for the data you already own</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF7F2;
+    --bg-alt: #F2EDE4;
+    --ink: #0E1F2E;
+    --ink-soft: #324657;
+    --muted: #6B7A87;
+    --rule: #D9CFBE;
+    --accent: #1F4A4A;       /* deep teal */
+    --accent-soft: #3D6E6E;
+    --highlight: #B8743A;    /* burnt amber */
+    --paper: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    font-weight: 400;
+    font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  .container-narrow { max-width: 820px; margin: 0 auto; padding: 0 32px; }
+
+  /* --- Typography --- */
+  h1, h2, h3, h4 {
+    font-family: 'Source Serif 4', Georgia, serif;
+    color: var(--ink);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  h1 { font-size: clamp(2.4rem, 5vw, 4.1rem); font-weight: 400; letter-spacing: -0.025em; }
+  h2 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); font-weight: 400; letter-spacing: -0.02em; }
+  h3 { font-size: 1.3rem; font-weight: 500; }
+  p { color: var(--ink-soft); }
+  .lead { font-size: 1.2rem; color: var(--ink-soft); max-width: 640px; line-height: 1.55; }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 1.2rem;
+    display: inline-block;
+  }
+
+  /* --- Header --- */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250, 247, 242, 0.85);
+    backdrop-filter: saturate(140%) blur(10px);
+    -webkit-backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 72px;
+  }
+  .logo {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.35rem; font-weight: 500;
+    color: var(--ink); text-decoration: none;
+    letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-mark {
+    width: 28px; height: 28px;
+  }
+  .nav-links { display: flex; gap: 36px; align-items: center; }
+  .nav-links a {
+    color: var(--ink-soft); text-decoration: none;
+    font-size: 0.92rem; font-weight: 400;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-cta {
+    background: var(--ink);
+    color: var(--bg) !important;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-weight: 500 !important;
+    transition: background .2s;
+  }
+  .nav-cta:hover { background: var(--accent) !important; color: #fff !important; }
+  @media (max-width: 720px) {
+    .nav-links a:not(.nav-cta) { display: none; }
+  }
+
+  /* --- Hero --- */
+  .hero { padding: 110px 0 120px; position: relative; overflow: hidden; }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 80px; align-items: center;
+  }
+  @media (max-width: 920px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 60px; }
+    .hero { padding: 70px 0 90px; }
+  }
+  .hero h1 { margin-bottom: 28px; }
+  .hero h1 em { font-style: italic; color: var(--accent); font-weight: 400; }
+  .hero .lead { margin-bottom: 40px; }
+  .cta-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 26px;
+    border-radius: 999px;
+    font-size: 0.97rem; font-weight: 500;
+    text-decoration: none;
+    transition: all .2s;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: var(--ink); color: var(--bg);
+  }
+  .btn-primary:hover { background: var(--accent); transform: translateY(-1px); }
+  .btn-secondary {
+    background: transparent; color: var(--ink);
+    border-color: var(--ink);
+  }
+  .btn-secondary:hover { background: var(--ink); color: var(--bg); }
+  .btn .arrow { transition: transform .2s; }
+  .btn:hover .arrow { transform: translateX(3px); }
+
+  /* Hero data-viz */
+  .hero-viz {
+    aspect-ratio: 4/5;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 32px;
+    position: relative;
+    box-shadow: 0 30px 60px -30px rgba(14, 31, 46, 0.15);
+  }
+  .hero-viz .viz-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+  .hero-viz .viz-title {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.05rem;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+  .hero-viz svg { width: 100%; height: auto; display: block; }
+  .hero-viz .viz-footer {
+    position: absolute; bottom: 20px; left: 32px; right: 32px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+    display: flex; justify-content: space-between;
+  }
+
+  /* --- Section base --- */
+  section { padding: 100px 0; }
+  @media (max-width: 720px) { section { padding: 70px 0; } }
+  .section-head { margin-bottom: 64px; max-width: 720px; }
+  .section-head p { font-size: 1.1rem; margin-top: 18px; }
+
+  /* --- Problem section --- */
+  .problem {
+    background: var(--bg-alt);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .problem .quote {
+    font-family: 'Source Serif 4', serif;
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    font-weight: 300;
+    line-height: 1.35;
+    color: var(--ink);
+    max-width: 880px;
+    letter-spacing: -0.015em;
+  }
+  .problem .quote em { font-style: italic; color: var(--accent); }
+  .problem .quote-attr {
+    margin-top: 28px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  /* --- What we do --- */
+  .pillars {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px;
+  }
+  @media (max-width: 820px) { .pillars { grid-template-columns: 1fr; gap: 40px; } }
+  .pillar {
+    border-top: 1px solid var(--ink);
+    padding-top: 28px;
+  }
+  .pillar-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 18px;
+  }
+  .pillar h3 { margin-bottom: 14px; font-size: 1.45rem; font-weight: 400; }
+  .pillar p { font-size: 0.97rem; }
+
+  /* --- How it works --- */
+  .how {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .how h2, .how h3 { color: var(--bg); }
+  .how .eyebrow { color: #8FB4B4; }
+  .how p { color: rgba(250, 247, 242, 0.75); }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 60px; }
+  @media (max-width: 820px) { .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .step {
+    padding: 36px 28px 36px 0;
+    border-left: 1px solid rgba(255,255,255,0.18);
+    padding-left: 28px;
+    position: relative;
+  }
+  .step:first-child { border-left: 1px solid rgba(255,255,255,0.18); }
+  .step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: #8FB4B4;
+    letter-spacing: 0.15em;
+    margin-bottom: 14px;
+  }
+  .step h3 { font-size: 1.2rem; margin-bottom: 10px; font-weight: 500; }
+  .step p { font-size: 0.92rem; line-height: 1.55; }
+
+  /* --- Heritage --- */
+  .heritage-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start;
+  }
+  @media (max-width: 820px) { .heritage-grid { grid-template-columns: 1fr; gap: 50px; } }
+  .heritage-stats { display: flex; flex-direction: column; gap: 32px; }
+  .stat {
+    border-left: 2px solid var(--highlight);
+    padding-left: 22px;
+  }
+  .stat-number {
+    font-family: 'Source Serif 4', serif;
+    font-size: 2.6rem;
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .stat-label {
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+  }
+  .heritage-body p + p { margin-top: 20px; }
+  .heritage-body p { font-size: 1.05rem; line-height: 1.65; }
+  .heritage-body p strong { color: var(--ink); font-weight: 500; }
+
+  /* --- Who it's for --- */
+  .audience { background: var(--bg-alt); }
+  .audience-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  @media (max-width: 820px) { .audience-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .audience-grid { grid-template-columns: 1fr; } }
+  .audience-cell {
+    background: var(--bg-alt);
+    padding: 32px 28px;
+    transition: background .2s;
+  }
+  .audience-cell:hover { background: var(--bg); }
+  .audience-cell h3 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.15rem;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .audience-cell p { font-size: 0.92rem; color: var(--ink-soft); }
+  .audience-cell .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  /* --- Pricing / profit share --- */
+  .pricing-card {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 56px 56px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    box-shadow: 0 30px 60px -40px rgba(14, 31, 46, 0.15);
+  }
+  @media (max-width: 820px) { .pricing-card { grid-template-columns: 1fr; padding: 40px 32px; gap: 40px; } }
+  .pricing-tier h3 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.5rem;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .pricing-tier .price {
+    font-family: 'Source Serif 4', serif;
+    font-size: 2.4rem;
+    font-weight: 400;
+    color: var(--accent);
+    margin-bottom: 4px;
+    letter-spacing: -0.02em;
+  }
+  .pricing-tier .price-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 24px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .pricing-tier ul { list-style: none; padding: 0; }
+  .pricing-tier li {
+    padding: 10px 0;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    border-bottom: 1px dashed var(--rule);
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .pricing-tier li:last-child { border-bottom: none; }
+  .pricing-tier li::before {
+    content: '+';
+    color: var(--highlight);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  /* --- Final CTA --- */
+  .cta-section {
+    background: var(--ink);
+    color: var(--bg);
+    text-align: center;
+  }
+  .cta-section h2 { color: var(--bg); margin-bottom: 24px; }
+  .cta-section p { color: rgba(250, 247, 242, 0.75); max-width: 560px; margin: 0 auto 40px; font-size: 1.1rem; }
+  .cta-section .cta-row { justify-content: center; }
+  .cta-section .btn-primary { background: var(--bg); color: var(--ink); }
+  .cta-section .btn-primary:hover { background: var(--highlight); color: var(--bg); }
+  .cta-section .btn-secondary { color: var(--bg); border-color: rgba(250, 247, 242, 0.4); }
+  .cta-section .btn-secondary:hover { background: var(--bg); color: var(--ink); border-color: var(--bg); }
+
+  /* --- Form --- */
+  .intake-form {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 48px;
+    margin-top: 60px;
+    text-align: left;
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  @media (max-width: 720px) { .intake-form { padding: 32px 24px; } }
+  .intake-form h3 {
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.4rem;
+    margin-bottom: 8px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .intake-form .form-sub { font-size: 0.95rem; color: var(--muted); margin-bottom: 28px; }
+  .form-field { margin-bottom: 20px; }
+  .form-field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .form-field input, .form-field textarea, .form-field select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.97rem;
+    color: var(--ink);
+    transition: border-color .2s;
+  }
+  .form-field input:focus, .form-field textarea:focus, .form-field select:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .form-field textarea { resize: vertical; min-height: 90px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
+  .form-submit {
+    width: 100%;
+    margin-top: 10px;
+    justify-content: center;
+  }
+
+  /* --- Footer --- */
+  footer {
+    background: var(--bg-alt);
+    border-top: 1px solid var(--rule);
+    padding: 48px 0 32px;
+  }
+  .footer-row {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 20px;
+  }
+  .footer-row p {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .footer-links { display: flex; gap: 24px; }
+  .footer-links a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .footer-links a:hover { color: var(--accent); }
+
+  /* --- Decorative rule --- */
+  .rule-mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    display: inline-block;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* Subtle animation for the chart line on load */
+  @keyframes drawLine {
+    from { stroke-dashoffset: 1000; }
+    to { stroke-dashoffset: 0; }
+  }
+  .draw-line {
+    stroke-dasharray: 1000;
+    animation: drawLine 2.5s cubic-bezier(.5,0,.2,1) forwards;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .fade-late { opacity: 0; animation: fadeIn .8s ease forwards; animation-delay: 2.2s; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a href="#" class="logo">
+      <svg class="logo-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="16" cy="16" r="14" stroke="#0E1F2E" stroke-width="1.5"/>
+        <path d="M4 20 Q 10 8, 16 16 T 28 12" stroke="#1F4A4A" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <circle cx="16" cy="16" r="1.8" fill="#B8743A"/>
+      </svg>
+      Story Labs
+    </a>
+    <nav class="nav-links">
+      <a href="#what">What we do</a>
+      <a href="#how">How it works</a>
+      <a href="#heritage">Heritage</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#contact" class="nav-cta">Submit your data</a>
+    </nav>
+  </div>
+</header>
+
+<!-- =================== HERO =================== -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Modeling Studio · Est. 2026</span>
+      <h1>The data you already own is <em>worth more</em> than you're charging for it.</h1>
+      <p class="lead">Story Labs is a modeling studio born in public health. We help teams sitting on rich, underused datasets turn them into products their customers will pay for — and we only get paid when those products sell.</p>
+      <div class="cta-row">
+        <a href="#contact" class="btn btn-primary">Submit your dataset <span class="arrow">→</span></a>
+        <a href="#call" class="btn btn-secondary">Book a 30-min call</a>
+      </div>
+    </div>
+    <div class="hero-viz">
+      <div class="viz-label">Fig. 1 — Illustrative</div>
+      <div class="viz-title">From raw observations to a decision-grade signal</div>
+      <svg viewBox="0 0 320 280" preserveAspectRatio="none" aria-hidden="true">
+        <!-- gridlines -->
+        <g stroke="#D9CFBE" stroke-width="0.6" stroke-dasharray="2,3">
+          <line x1="0" y1="50" x2="320" y2="50"/>
+          <line x1="0" y1="100" x2="320" y2="100"/>
+          <line x1="0" y1="150" x2="320" y2="150"/>
+          <line x1="0" y1="200" x2="320" y2="200"/>
+        </g>
+        <!-- raw scatter (noisy data) -->
+        <g fill="#6B7A87" opacity="0.55">
+          <circle cx="20" cy="195" r="2"/><circle cx="35" cy="210" r="2"/>
+          <circle cx="48" cy="180" r="2"/><circle cx="62" cy="200" r="2"/>
+          <circle cx="78" cy="165" r="2"/><circle cx="92" cy="178" r="2"/>
+          <circle cx="108" cy="142" r="2"/><circle cx="125" cy="160" r="2"/>
+          <circle cx="140" cy="130" r="2"/><circle cx="158" cy="118" r="2"/>
+          <circle cx="172" cy="135" r="2"/><circle cx="190" cy="100" r="2"/>
+          <circle cx="208" cy="112" r="2"/><circle cx="222" cy="82" r="2"/>
+          <circle cx="240" cy="92" r="2"/><circle cx="256" cy="68" r="2"/>
+          <circle cx="272" cy="78" r="2"/><circle cx="290" cy="55" r="2"/>
+          <circle cx="305" cy="62" r="2"/>
+        </g>
+        <!-- model: confidence band -->
+        <path d="M 10 210 Q 80 175, 160 130 T 310 50 L 310 75 Q 240 105, 160 155 T 10 230 Z"
+              fill="#1F4A4A" opacity="0.10"/>
+        <!-- model: line -->
+        <path class="draw-line" d="M 10 220 Q 80 185, 160 140 T 310 58"
+              stroke="#1F4A4A" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <!-- highlight point -->
+        <g class="fade-late">
+          <circle cx="270" cy="76" r="6" fill="none" stroke="#B8743A" stroke-width="1.2"/>
+          <circle cx="270" cy="76" r="3" fill="#B8743A"/>
+          <line x1="270" y1="76" x2="270" y2="240" stroke="#B8743A" stroke-width="0.8" stroke-dasharray="2,2"/>
+        </g>
+        <!-- axis -->
+        <line x1="0" y1="250" x2="320" y2="250" stroke="#0E1F2E" stroke-width="1"/>
+      </svg>
+      <div class="viz-footer">
+        <span>n = your dataset</span>
+        <span>uncertainty: quantified</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== PROBLEM =================== -->
+<section class="problem">
+  <div class="container-narrow">
+    <span class="eyebrow">The premise</span>
+    <p class="quote">You spent years building the dataset. Your customers spend hours every week guessing at the questions <em>your data can already answer</em>. The gap between those two facts is where new revenue lives.</p>
+    <p class="quote-attr">— Story Labs, on why we exist</p>
+  </div>
+</section>
+
+<!-- =================== WHAT WE DO =================== -->
+<section id="what">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">What we do</span>
+      <h2>Three things, in one engagement.</h2>
+      <p>We don't sell consulting hours. We build a data product on top of your dataset, ship it to your customers under your brand, and share the revenue.</p>
+    </div>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="pillar-num">01 / Model</div>
+        <h3>We model your data.</h3>
+        <p>Bayesian inference, time-series forecasting, spatial models, network analysis — whatever the dataset wants. Built by people who've forecast epidemics under real-world stakes. Every estimate ships with calibrated uncertainty, not vibes.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-num">02 / Narrate</div>
+        <h3>We turn models into stories.</h3>
+        <p>A model your customer can't read is worth nothing. We design the report, dashboard, alert, or API your customers will actually use to make decisions — and pay you a subscription for.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-num">03 / Share</div>
+        <h3>We share the upside.</h3>
+        <p>A small discovery fee covers our risk. After that, we get paid as a percentage of the revenue the new product generates. If it doesn't sell, we don't get paid. We're on the same side of the table as you.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== HOW IT WORKS =================== -->
+<section id="how" class="how">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Process</span>
+      <h2>From dataset to a product your customers buy — in four steps.</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">STEP 01</div>
+        <h3>Diagnose</h3>
+        <p>Two-week assessment. We look at your data, your customers, and the decisions they make. We tell you whether there's a product here — honestly.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">STEP 02</div>
+        <h3>Model</h3>
+        <p>We design and validate the model. Cross-validation, sensitivity analysis, the boring rigorous parts. Outputs are explainable to a non-statistician.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">STEP 03</div>
+        <h3>Productize</h3>
+        <p>We co-build the customer-facing deliverable with you — a quarterly report, a live dashboard, an alert API, a benchmarking tool. Whatever fits your customers' workflow.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">STEP 04</div>
+        <h3>Share revenue</h3>
+        <p>You sell it under your brand to your existing customer base. We take a defined percentage of net revenue for a defined period. Then we hand it off.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== HERITAGE =================== -->
+<section id="heritage">
+  <div class="container">
+    <div class="heritage-grid">
+      <div>
+        <span class="eyebrow">Heritage</span>
+        <h2>Trained on outbreaks. Applied to anything.</h2>
+        <div class="heritage-body" style="margin-top: 32px;">
+          <p>Our core team spent years building models for infectious disease — the kind of work where being wrong has consequences measured in lives, where the data is messy, where the decision-maker on the other end is a public health official with twenty minutes and a hard question.</p>
+          <p>That discipline transfers. <strong>If we can model how a respiratory virus moves through a city of nine million people</strong>, we can model the bedbug infestation rate across your pest-control franchise network, the forest-health signal hidden in your drone survey, the churn risk inside your B2B telemetry, the demand pattern buried in your point-of-sale exports.</p>
+          <p>The methods are the same. The data is yours. The product is what your customers have been waiting for.</p>
+        </div>
+      </div>
+      <div class="heritage-stats">
+        <div class="stat">
+          <div class="stat-number">10+</div>
+          <div class="stat-label">years modeling infectious disease dynamics across national and international agencies</div>
+        </div>
+        <div class="stat">
+          <div class="stat-number">7</div>
+          <div class="stat-label">peer-reviewed publications in epidemiological modeling and Bayesian inference</div>
+        </div>
+        <div class="stat">
+          <div class="stat-number">$0</div>
+          <div class="stat-label">our fee unless your new product actually generates revenue</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== AUDIENCE =================== -->
+<section id="audience" class="audience">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Who it's for</span>
+      <h2>If you collect data your customers can't fully use, this is for you.</h2>
+    </div>
+    <div class="audience-grid">
+      <div class="audience-cell">
+        <span class="tag">Survey companies</span>
+        <h3>Market & consumer research firms</h3>
+        <p>You collect panel data, qualitative interviews, longitudinal surveys. Your clients see slices. We help you sell the synthesis.</p>
+      </div>
+      <div class="audience-cell">
+        <span class="tag">Field operators</span>
+        <h3>Pest control, forestry, agriculture</h3>
+        <p>Every site visit produces a data point. Stitched together, those points predict outbreaks, yields, infestations. Your customers will pay for that.</p>
+      </div>
+      <div class="audience-cell">
+        <span class="tag">Sensor networks</span>
+        <h3>IoT, environmental monitoring</h3>
+        <p>You're drowning in time-series. We build the early-warning model and the subscription product that sits on top of it.</p>
+      </div>
+      <div class="audience-cell">
+        <span class="tag">Trade associations</span>
+        <h3>Industry groups & benchmarking bodies</h3>
+        <p>You aggregate member data already. We turn it into a benchmark your members will pay an annual fee to access.</p>
+      </div>
+      <div class="audience-cell">
+        <span class="tag">Public sector</span>
+        <h3>NGOs, agencies, regulators</h3>
+        <p>You hold the dataset of record. We help you package it into a public-good product or a paid analytics service that funds the mission.</p>
+      </div>
+      <div class="audience-cell">
+        <span class="tag">Platforms</span>
+        <h3>Marketplaces & SaaS with usage data</h3>
+        <p>Your transactional data is a benchmark in waiting. We turn it into the industry report your customers cite to their boards.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== PRICING =================== -->
+<section id="pricing">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Pricing</span>
+      <h2>We make money the same way you do.</h2>
+      <p>No retainer. No open-ended consulting clock. A small fee to start, then we share in what the new product earns.</p>
+    </div>
+    <div class="pricing-card">
+      <div class="pricing-tier">
+        <h3>Discovery</h3>
+        <div class="price">€12,000</div>
+        <div class="price-sub">Fixed · 2 weeks</div>
+        <ul>
+          <li>Audit of your dataset and how customers currently use it</li>
+          <li>Identification of 1–3 candidate products</li>
+          <li>Go / no-go recommendation, in writing</li>
+          <li>If we say no-go, this is where it ends — no obligation</li>
+        </ul>
+      </div>
+      <div class="pricing-tier">
+        <h3>Build & share</h3>
+        <div class="price">15–25%</div>
+        <div class="price-sub">Net revenue · capped term</div>
+        <ul>
+          <li>We build the model, the productized deliverable, and the launch materials</li>
+          <li>You sell it under your brand to your existing customers</li>
+          <li>We take a percentage of net revenue for 24–36 months</li>
+          <li>Full handover at end of term — the product is yours</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== CONTACT =================== -->
+<section id="contact" class="cta-section">
+  <div class="container-narrow">
+    <span class="eyebrow" style="color: #8FB4B4;">Get in touch</span>
+    <h2>Tell us about your data.</h2>
+    <p>Two minutes to fill out. We reply within 48 hours with an honest read on whether there's a product worth building.</p>
+
+    <form class="intake-form" onsubmit="event.preventDefault(); alert('Prototype — wire this up to your form handler of choice.');">
+      <h3>Submit your dataset for review</h3>
+      <p class="form-sub">Everything you share is treated as confidential. We sign an NDA before any data leaves your side.</p>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="name">Your name</label>
+          <input id="name" type="text" placeholder="Jane Doe" required>
+        </div>
+        <div class="form-field">
+          <label for="company">Company</label>
+          <input id="company" type="text" placeholder="Acme Field Surveys" required>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="jane@acme.com" required>
+      </div>
+
+      <div class="form-field">
+        <label for="industry">Industry</label>
+        <select id="industry" required>
+          <option value="">Select one…</option>
+          <option>Market / consumer research</option>
+          <option>Pest control or field operations</option>
+          <option>Forestry / agriculture</option>
+          <option>IoT / sensor network</option>
+          <option>Trade association / benchmarking</option>
+          <option>Public sector / NGO</option>
+          <option>Platform / SaaS</option>
+          <option>Other</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="data">What data do you have, and who pays you for it today?</label>
+        <textarea id="data" placeholder="e.g. We run quarterly forest-health surveys across 3,000 sites for state agencies. Currently we deliver PDFs…" required></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary form-submit">Send for review <span class="arrow">→</span></button>
+    </form>
+
+    <p style="margin-top: 40px; font-size: 0.95rem;">
+      Prefer a conversation first? <a href="#" id="call" style="color: var(--bg); text-decoration: underline; text-underline-offset: 4px;">Book a 30-minute discovery call</a>.
+    </p>
+  </div>
+</section>
+
+<!-- =================== FOOTER =================== -->
+<footer>
+  <div class="container footer-row">
+    <p>Story Labs · A modeling studio · 2026</p>
+    <div class="footer-links">
+      <a href="mailto:hello@storylabs.example">hello@storylabs.example</a>
+      <a href="#">Privacy</a>
+      <a href="#">Imprint</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
